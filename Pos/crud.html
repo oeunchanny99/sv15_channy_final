@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Products Dashboard</title>
+<script src="sweetalert.js"></script>
+<script src="tailwind.js"></script>
+<style>
+  body {
+    background: linear-gradient(135deg,#f0f4ff,#e0f7ff);
+  }
+</style>
+</head>
+<body class="min-h-screen font-sans p-6">
+
+<!-- Add Product Card -->
+<div class="bg-white p-6 rounded-2xl shadow-lg max-w-3xl mx-auto mb-6">
+  <h2 class="text-2xl font-bold text-indigo-700 mb-4">Add New Product</h2>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+    <input type="text" id="input_name" placeholder="Product Name" class="p-2 rounded-lg border border-gray-300 w-full col-span-1 md:col-span-1">
+    <select id="input_category" class="p-2 rounded-lg border border-gray-300 w-full col-span-1 md:col-span-1">
+      <option value="drink">Drink</option>
+      <option value="food">Food</option>
+      <option value="water">Water</option>
+    </select>
+    <input type="number" id="input_price" placeholder="Price" class="p-2 rounded-lg border border-gray-300 w-full col-span-1 md:col-span-1">
+    <input type="url" id="profile_ur_url" placeholder="Image URL" class="p-2 rounded-lg border border-gray-300 w-full col-span-1 md:col-span-1">
+  </div>
+  <div class="flex justify-end mt-4 gap-4">
+    <input type="reset" class="bg-red-500 hover:bg-red-400 text-white px-4 py-2 rounded-lg" value="Cancel">
+    <input type="button" id="btn_add" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg" value="Save">
+  </div>
+</div>
+
+<!-- Product List -->
+<div id="main_list" class="max-w-3xl mx-auto grid gap-6"></div>
+
+<script>
+let btn_add=document.getElementById('btn_add')
+let main_list=document.getElementById('main_list')
+let input_name=document.getElementById('input_name')
+let input_category=document.getElementById('input_category')
+let input_price=document.getElementById('input_price')
+let profile_ur_url=document.getElementById('profile_ur_url')
+let product_array=JSON.parse(localStorage.getItem('product_array')??'[]')
+let global_index=null
+
+btn_add.addEventListener('click',()=>{
+  let name=input_name.value.trim()
+  let category=input_category.value
+  let price=input_price.value.trim()
+  let profile=profile_ur_url.value.trim()
+  
+  if(!name){swal("Enter Name",{icon:"warning"}); return}
+  if(!price){swal("Enter Price",{icon:"warning"}); return}
+  if(!profile){swal("Enter Image URL",{icon:"warning"}); return}
+  
+  if(global_index===null){
+    product_array.push({name,category,price,profile})
+  }else{
+    product_array[global_index]={name,category,price,profile}
+    global_index=null
+    btn_add.value="Save"
+  }
+  
+  localStorage.setItem('product_array',JSON.stringify(product_array))
+  renderProducts()
+  resetForm()
+})
+
+function editProduct(i){
+  let p=product_array[i]
+  global_index=i
+  input_name.value=p.name
+  input_category.value=p.category
+  input_price.value=p.price
+  profile_ur_url.value=p.profile
+  btn_add.value="Edit"
+  window.scrollTo({top:0,behavior:'smooth'})
+}
+
+function deleteProduct(i){
+  swal({title:"Delete Product?",text:"This cannot be undone!",icon:"warning",buttons:true,dangerMode:true})
+  .then(w=>{if(w){product_array.splice(i,1);localStorage.setItem('product_array',JSON.stringify(product_array));renderProducts();swal("Deleted",{icon:"success"})}})
+}
+
+function renderProducts(){
+  main_list.innerHTML=''
+  product_array.forEach((p,i)=>{
+    let card=document.createElement('div')
+    let bgColor=p.category==="drink"?"bg-blue-50":p.category==="food"?"bg-green-50":"bg-teal-50"
+    card.className=`${bgColor} p-4 rounded-2xl shadow-lg flex flex-col md:flex-row gap-4 items-center transition hover:scale-105 hover:shadow-xl`
+    card.innerHTML=`
+      <img src="${p.profile}" class="w-full md:w-24 h-24 object-cover rounded-xl border" alt="">
+      <div class="flex-1">
+        <h3 class="font-bold text-gray-800 text-lg">${p.name}</h3>
+        <p class="text-gray-600">${p.category}</p>
+        <p class="text-indigo-600 font-bold mt-1">${p.price}$</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="editProduct(${i})" class="px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-500">Edit</button>
+        <button onclick="deleteProduct(${i})" class="px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-500">Delete</button>
+      </div>
+    `
+    main_list.appendChild(card)
+  })
+}
+
+function resetForm(){input_name.value='';input_price.value='';profile_ur_url.value='';btn_add.value="Save";global_index=null}
+
+renderProducts()
+</script>
+</body>
+</html>
